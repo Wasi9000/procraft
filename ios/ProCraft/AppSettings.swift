@@ -56,6 +56,7 @@ final class AppSettings {
     var selectionXRay: Bool { didSet { kept.set(selectionXRay, forKey: Key.selectionXRay) } }
 
     // pressure and smoothing, for every stroke
+    var inputSmoothingEnabled: Bool { didSet { kept.set(inputSmoothingEnabled, forKey: Key.inputSmoothingEnabled) } }
     var inputStabilization: Float { didSet { kept.set(inputStabilization, forKey: Key.inputStabilization) } }
     var inputMotionFiltering: Float { didSet { kept.set(inputMotionFiltering, forKey: Key.inputMotion) } }
     var inputMotionExpression: Float { didSet { kept.set(inputMotionExpression, forKey: Key.inputExpression) } }
@@ -108,6 +109,7 @@ final class AppSettings {
         colorMode = d.integer(forKey: Key.colorMode)
         colourModel = d.string(forKey: Key.colourModel).flatMap { colourModelOfKey(key: $0) } ?? .hsb
         selectionXRay = d.bool(forKey: Key.selectionXRay)
+        inputSmoothingEnabled = bool(Key.inputSmoothingEnabled, true)
         inputStabilization = d.float(forKey: Key.inputStabilization)
         inputMotionFiltering = d.float(forKey: Key.inputMotion)
         inputMotionExpression = d.float(forKey: Key.inputExpression)
@@ -138,6 +140,7 @@ final class AppSettings {
         static let colorMode = "colorMode"
         static let colourModel = "colourModel"
         static let selectionXRay = "selectionXRay"
+        static let inputSmoothingEnabled = "inputSmoothingEnabled"
         static let inputStabilization = "inputStabilization"
         static let inputMotion = "inputMotion"
         static let inputExpression = "inputExpression"

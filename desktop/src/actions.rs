@@ -71,6 +71,7 @@ const TAB_IN_S: f32 = 0.2;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Act {
     TipAttachment,
+    SmoothingEnabled,
     InsertFile,
     InsertPhoto,
     /// Insert a file or a photo, or Paste, swiped open: what they bring goes on a private layer.
@@ -806,6 +807,10 @@ impl Actions {
                 prefs.tip_attached = !prefs.tip_attached;
                 Some(Act::Prefs)
             }
+            Some(Tapped::Act(Act::SmoothingEnabled)) => {
+                prefs.smoothing_enabled = !prefs.smoothing_enabled;
+                Some(Act::Prefs)
+            }
             Some(Tapped::Act(Act::RightHanded)) => {
                 prefs.right_handed = !prefs.right_handed;
                 Some(Act::Prefs)
@@ -1443,12 +1448,15 @@ impl Actions {
                     ui.spacing_mut().item_spacing = vec2(0.0, 0.0);
                     let width = ui.available_width();
                     ui.add_space(20.0);
-                    tapped = group_view(ui, &smoothing_rows(prefs), 0, &mut self.swipes).0;
+                    let smoothing = [Row::Switch("Smoothing", prefs.smoothing_enabled, Some(Act::SmoothingEnabled))];
+                    tapped = group_view(ui, &smoothing, 0, &mut self.swipes).0;
+                    ui.add_space(12.0);
+                    tapped = tapped.or(group_view(ui, &smoothing_rows(prefs), 1, &mut self.swipes).0);
                     ui.add_space(16.0);
                     // with no filtering it has nothing to do
                     let can = (prefs.motion_filtering > 0.0).then_some(Act::TipAttachment);
                     let tip = [Row::Switch("Tip Attachment", prefs.tip_attached, can)];
-                    tapped = tapped.or(group_view(ui, &tip, 1, &mut self.swipes).0);
+                    tapped = tapped.or(group_view(ui, &tip, 2, &mut self.swipes).0);
                     ui.add_space(24.0);
                     let (label, _) = ui.allocate_exact_size(vec2(width, 19.0), Sense::hover());
                     text(
@@ -1467,7 +1475,7 @@ impl Actions {
                     }
                     ui.add_space(27.0);
                     let reset = [Row::Button("Reset all", None, Some(Act::ResetInput))];
-                    let (t, _) = group_view(ui, &reset, 2, &mut self.swipes);
+                    let (t, _) = group_view(ui, &reset, 3, &mut self.swipes);
                     tapped = tapped.or(t);
                     ui.add_space(13.0);
                 });

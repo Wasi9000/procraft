@@ -1149,6 +1149,8 @@ pub struct StrokeBuilder {
 /// Smoothing and pressure set for every stroke, whatever the brush, on top of the brush's own.
 #[derive(Clone, Debug, PartialEq)]
 pub struct InputSettings {
+    /// Whether the app and brush smoothing controls are honoured for this stroke.
+    pub smoothing_enabled: bool,
     /// The average of the latest points, 0..1 (as the brush's stabilisation).
     pub stabilization: f32,
     /// Shaky movement filtered out, 0..1, and how much of the hand's own motion comes back, 0..1.
@@ -1179,6 +1181,7 @@ pub struct InputSettings {
 impl Default for InputSettings {
     fn default() -> Self {
         InputSettings {
+            smoothing_enabled: true,
             stabilization: 0.0,
             motion_filtering: 0.0,
             motion_expression: 0.0,
@@ -1254,8 +1257,10 @@ fn together(a: f32, b: f32) -> f32 {
 impl StrokeBuilder {
     /// The stroke with the app's own smoothing and pressure as well as the brush's.
     pub fn with_input(mut self, input: InputSettings) -> StrokeBuilder {
-        // the stronger of the app's and the brush's
-        self.extras.stabilization = self.extras.stabilization.max(input.stabilization.clamp(0.0, 1.0));
+        // the stronger of the app's and the brush's, unless smoothing is globally disabled
+        if input.smoothing_enabled {
+            self.extras.stabilization = self.extras.stabilization.max(input.stabilization.clamp(0.0, 1.0));
+        }
         self.input = input;
         self
     }
@@ -1589,7 +1594,7 @@ impl StrokeBuilder {
     /// StreamLine of the round pen's, which would round every stroke and keep it behind the pen,
     /// with nothing previewed ahead of an engine's stroke).
     fn own_smoothing(&self) -> bool {
-        !self.is_outside()
+        !self.is_outside() && self.input.smoothing_enabled
     }
 
     /// The brush's StreamLine, where its own smoothing counts.
@@ -2481,6 +2486,9 @@ impl StrokeBuilder {
     /// taking away what the other leaves (the app's alone where the brush's own smoothing doesn't
     /// count).
     fn pressure_smoothing(&self) -> f32 {
+        if !self.input.smoothing_enabled {
+            return 0.0;
+        }
         let own = if self.own_smoothing() { self.brush.pressure_smoothing } else { 0.0 };
         together(own, self.input.pressure_smoothing)
     }
@@ -2647,9 +2655,12 @@ impl StrokeBuilder {
     /// Motion filtering's weights, the stronger of the app's and the brush's (where its own
     /// smoothing counts).
     fn made_weights(&self) -> Vec<f32> {
+        if !self.input.smoothing_enabled || self.exact || self.steady {
+            return Vec::new();
+        }
         let own = self.own_smoothing();
         let amount = if own { self.extras.motion_filtering } else { 0.0 }.max(self.input.motion_filtering);
-        if self.exact || self.steady || amount <= 0.0 {
+        if amount <= 0.0 {
             return Vec::new();
         }
         let expression = if own { self.extras.motion_expression } else { 0.0 }.max(self.input.motion_expression);
@@ -2662,7 +2673,7 @@ impl StrokeBuilder {
     /// doesn't count. As many samples for a pen as for a finger: at their tuned rates, a finger's
     /// stand for twice the time.
     fn stabilised(&self) -> usize {
-        if self.exact || self.steady {
+        if !self.input.smoothing_enabled || self.exact || self.steady {
             return 0;
         }
         let amount = if self.own_smoothing() { self.extras.stabilization } else { self.input.stabilization };
@@ -7532,6 +7543,33 @@ mod tests {
         b.add(&input);
         let centres: Vec<Sample> = b.finish().iter().map(|s| Sample::at(s.center, 1.0, 0.0)).collect();
         assert!(shake(&centres) < shake(&input) / 2.0, "{}", shake(&centres));
+    }
+
+    #[test]
+    fn disabling_smoothing_overrides_app_and_brush_controls() {
+        let samples: Vec<Sample> = (0..120)
+            .map(|i| {
+                let y = if i % 2 == 0 { 0.0 } else { 6.0 };
+                let pressure = if i % 2 == 0 { 0.2 } else { 0.8 };
+                Sample::at(Vec2::new(i as f32 * 2.0, y), pressure, i as f64 * 4.0)
+            })
+            .collect();
+        let mut brush = Brush { streamline: 0.9, pressure_smoothing: 0.9, ..plain() };
+        brush.set_settings([("stabilization", 0.9), ("motion_filtering", 0.9)]);
+        let disabled = InputSettings {
+            smoothing_enabled: false,
+            stabilization: 0.8,
+            motion_filtering: 0.8,
+            motion_expression: 1.0,
+            pressure_smoothing: 0.8,
+            ..InputSettings::default()
+        };
+        let draw = |brush, input| {
+            let mut builder = StrokeBuilder::new(brush, 20.0, Pointer::Stylus).with_input(input);
+            builder.add(&samples);
+            builder.finish()
+        };
+        assert_eq!(draw(brush, disabled), draw(plain(), InputSettings::default()));
     }
 
     /// Brushes whose stamps take the pen's pressure every way: size, opacity, response, tapers

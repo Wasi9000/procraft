@@ -188,6 +188,7 @@ struct PressurePage: View {
         settings.inputStabilization = 0
         settings.inputMotionFiltering = 0
         settings.inputMotionExpression = 0
+        settings.inputSmoothingEnabled = true
         settings.inputPressureSmoothing = 0
         settings.inputTipAttached = true
         settings.inputCurve = [0, 0, 1, 1]
@@ -203,6 +204,13 @@ struct PressurePage: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     group {
+                        RowView(row: .toggle(
+                            "Smoothing", on: settings.inputSmoothingEnabled,
+                            change: {
+                                settings.inputSmoothingEnabled = $0
+                                model.applyInput()
+                            }
+                        ))
                         slide("Stabilization", settings.inputStabilization) { settings.inputStabilization = $0 }
                         slide("Motion Filtering", settings.inputMotionFiltering) { settings.inputMotionFiltering = $0 }
                         slide("Motion Filtering Expression", settings.inputMotionExpression) { settings.inputMotionExpression = $0 }

@@ -2871,7 +2871,8 @@ final class CanvasModel {
             motionExpression: s.inputMotionExpression,
             pressureSmoothing: s.inputPressureSmoothing,
             tipAttached: s.inputTipAttached,
-            curve: s.inputCurve
+            curve: s.inputCurve,
+            smoothingEnabled: s.inputSmoothingEnabled
         )
     }
 

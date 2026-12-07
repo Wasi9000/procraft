@@ -1278,6 +1278,8 @@ private fun PressurePage(vm: CanvasViewModel, onBack: () -> Unit) {
         Text("Pressure & Smoothing", color = Pc.PanelTitle, fontSize = 22.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
     Column(Modifier.heightIn(max = 760.dp).kineticVerticalScroll(rememberScrollState()).padding(start = 12.dp, end = 12.dp, top = 20.dp, bottom = 13.dp)) {
+        Group(listOf(Toggle("Smoothing", vm.inputSmoothingEnabled) { vm.changeSmoothingEnabled(it) }))
+        Spacer(Modifier.height(12.dp))
         Group(
             listOf(
                 Slide("Stabilization", percent(vm.inputStabilization), vm.inputStabilization, 64.dp) { vm.changeInput(stabilization = it) },
