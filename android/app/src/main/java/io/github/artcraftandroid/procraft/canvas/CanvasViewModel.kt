@@ -1273,6 +1273,8 @@ class CanvasViewModel(app: Application) : AndroidViewModel(app) {
 
     // pressure and smoothing, for every stroke
 
+    var inputSmoothingEnabled by mutableStateOf(interfacePrefs.getBoolean(INPUT_SMOOTHING_ENABLED, true))
+        private set
     var inputStabilization by mutableStateOf(interfacePrefs.getFloat(INPUT_STABILIZATION, 0f))
         private set
     var inputTipAttached by mutableStateOf(interfacePrefs.getBoolean(INPUT_TIP_ATTACHED, true))
@@ -1312,10 +1314,20 @@ class CanvasViewModel(app: Application) : AndroidViewModel(app) {
         applyInput()
     }
 
-    fun resetInput() = changeInput(0f, 0f, 0f, 0f, listOf(Offset(0f, 0f), Offset(1f, 1f)), true)
+    fun changeSmoothingEnabled(on: Boolean) {
+        inputSmoothingEnabled = on
+        interfacePrefs.edit().putBoolean(INPUT_SMOOTHING_ENABLED, on).apply()
+        applyInput()
+    }
+
+    fun resetInput() {
+        inputSmoothingEnabled = true
+        interfacePrefs.edit().putBoolean(INPUT_SMOOTHING_ENABLED, true).apply()
+        changeInput(0f, 0f, 0f, 0f, listOf(Offset(0f, 0f), Offset(1f, 1f)), true)
+    }
 
     private fun applyInput() {
-        session?.setInputSettings(inputStabilization, inputMotionFiltering, inputMotionExpression, inputPressureSmoothing, inputTipAttached, inputCurve.flatMap { listOf(it.x, it.y) })
+        session?.setInputSettings(inputStabilization, inputMotionFiltering, inputMotionExpression, inputPressureSmoothing, inputTipAttached, inputCurve.flatMap { listOf(it.x, it.y) }, inputSmoothingEnabled)
     }
 
     fun changeRightHanded(on: Boolean) {
@@ -4547,7 +4559,7 @@ class CanvasViewModel(app: Application) : AndroidViewModel(app) {
         applyPlugins(s)
         // the controls kept with this artwork, as it keeps them
         readPlugins()
-        s.setInputSettings(inputStabilization, inputMotionFiltering, inputMotionExpression, inputPressureSmoothing, inputTipAttached, inputCurve.flatMap { listOf(it.x, it.y) })
+        s.setInputSettings(inputStabilization, inputMotionFiltering, inputMotionExpression, inputPressureSmoothing, inputTipAttached, inputCurve.flatMap { listOf(it.x, it.y) }, inputSmoothingEnabled)
         applyAppSettings(s)
         timeLapse = TimeLapse(dir).also {
             timeLapseRecording = it.recording
@@ -11219,6 +11231,7 @@ class CanvasViewModel(app: Application) : AndroidViewModel(app) {
         const val MODIFY_TAP_MS = 500L
         const val PRESETS = "presets"
         const val CUSTOM_LAST = "custom_last"
+        const val INPUT_SMOOTHING_ENABLED = "input_smoothing_enabled"
         const val INPUT_STABILIZATION = "input_stabilization"
         const val INPUT_MOTION = "input_motion_filtering"
         const val INPUT_EXPRESSION = "input_motion_expression"

@@ -3511,6 +3511,7 @@ impl Interface {
                 Act::Page(_)
                 | Act::ScalingMenu
                 | Act::TipAttachment
+                | Act::SmoothingEnabled
                 | Act::LightInterface
                 | Act::RightHanded
                 | Act::BrushCursor

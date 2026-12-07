@@ -60,6 +60,8 @@ pub struct Prefs {
     pub rapid_undo_delay: f32,
     /// How strongly what isn't selected is banded, 0..1.
     pub selection_visibility: f32,
+    /// Whether the app's and each brush's smoothing controls are honoured.
+    pub smoothing_enabled: bool,
     /// The app's own smoothing for every stroke, each 0..1, and its pressure curve.
     pub stabilization: f32,
     pub motion_filtering: f32,
@@ -135,6 +137,7 @@ impl Default for Prefs {
             colour_model: procraft_core::ColourModel::Hsb,
             rapid_undo_delay: 0.65,
             selection_visibility: 0.25,
+            smoothing_enabled: true,
             stabilization: 0.0,
             motion_filtering: 0.0,
             motion_expression: 0.0,
@@ -216,6 +219,7 @@ impl Prefs {
                     }
                 }
                 "selection_visibility" => p.selection_visibility = unit.unwrap_or(p.selection_visibility),
+                "smoothing_enabled" => p.smoothing_enabled = on,
                 "stabilization" => p.stabilization = unit.unwrap_or(0.0),
                 "motion_filtering" => p.motion_filtering = unit.unwrap_or(0.0),
                 "motion_expression" => p.motion_expression = unit.unwrap_or(0.0),
@@ -306,6 +310,7 @@ impl Prefs {
             format!("colour_model {}", self.colour_model.key()),
             format!("rapid_undo_delay {}", self.rapid_undo_delay),
             format!("selection_visibility {}", self.selection_visibility),
+            format!("smoothing_enabled {}", self.smoothing_enabled),
             format!("stabilization {}", self.stabilization),
             format!("motion_filtering {}", self.motion_filtering),
             format!("motion_expression {}", self.motion_expression),
@@ -373,6 +378,7 @@ impl Prefs {
             self.pressure_smoothing,
             self.tip_attached,
             self.curve.iter().flatten().copied().collect(),
+            self.smoothing_enabled,
         );
     }
 
@@ -412,6 +418,7 @@ impl Prefs {
         self.motion_filtering = 0.0;
         self.motion_expression = 0.0;
         self.pressure_smoothing = 0.0;
+        self.smoothing_enabled = true;
         self.curve = straight();
     }
 }
